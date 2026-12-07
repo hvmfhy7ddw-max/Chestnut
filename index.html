@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medicine Box — Pharmacy Notes</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ink:#0E1C26;
+  --ink2:#46545F;
+  --muted:#8C979F;
+  --bg:#F7F5F0;
+  --surface:#FFFFFF;
+  --line:rgba(14,28,38,.10);
+  --line-soft:rgba(14,28,38,.06);
+  --copper:#B0693B;
+  --copper-soft:#F0E3D9;
+  --teal:#2C5A57;
+  --teal-soft:#E3EDEB;
+  --sand:#EFE9DD;
+  --deep:#0E1C26;
+  --ivory:#F7F5F0;
+  --shadow:0 2px 8px rgba(14,28,38,.04),0 12px 32px rgba(14,28,38,.06);
+  --shadow-hi:0 4px 12px rgba(14,28,38,.06),0 24px 56px rgba(14,28,38,.12);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:'Noto Sans SC','PingFang SC',sans-serif;
+  font-size:15px;line-height:1.75;font-weight:300;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  overflow-x:clip;
+}
+h1,h2,h3,h4{margin:0;font-weight:400;}
+a{color:inherit;text-decoration:none;}
+img{display:block;}
+button{font-family:inherit;}
+.wrap{max-width:1140px;margin:0 auto;padding:0 32px;}
+.serif{font-family:'Playfair Display',Georgia,serif;}
+.cn-serif{font-family:'Noto Serif SC',serif;}
+.mono{font-family:'JetBrains Mono',monospace;}
+
+/* ---------- 滚动进度 ---------- */
+.progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--copper);z-index:200;transition:width .1s linear;}
+
+/* ---------- 导航 ---------- */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  transition:background .4s,box-shadow .4s,border-color .4s,padding .4s;
+  border-bottom:1px solid transparent;
+}
+.nav-inner{max-width:1140px;margin:0 auto;padding:0 32px;height:74px;display:flex;align-items:center;transition:height .4s;}
+.nav.solid{background:rgba(247,245,240,.86);backdrop-filter:blur(16px) saturate(160%);border-bottom-color:var(--line);}
+.nav.solid .nav-inner{height:62px;}
+.brand{display:flex;align-items:center;gap:11px;}
+.brand .logo{width:26px;height:26px;color:var(--copper);}
+.brand .txt b{display:block;font-family:'Noto Serif SC',serif;font-size:15px;font-weight:600;letter-spacing:.12em;line-height:1.2;}
+.brand .txt span{display:block;font-family:'Playfair Display',serif;font-size:9px;letter-spacing:.28em;color:var(--muted);text-transform:uppercase;}
+.nav-links{margin-left:auto;display:flex;gap:4px;}
+.nav-links a{
+  position:relative;padding:8px 16px;font-size:13px;letter-spacing:.06em;
+  color:var(--ink2);transition:color .25s;
+}
+.nav-links a::after{
+  content:"";position:absolute;left:16px;right:16px;bottom:4px;height:1px;
+  background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s;
+}
+.nav-links a:hover::after,.nav-links a.on::after{transform:scaleX(1);}
+.nav-links a.on{color:var(--ink);}
+
+/* 深色态 */
+.nav.on-dark .brand .txt b{color:var(--ivory);}
+.nav.on-dark .brand .txt span{color:rgba(247,245,240,.55);}
+.nav.on-dark .brand .logo{color:#D8A87E;}
+.nav.on-dark .nav-links a{color:rgba(247,245,240,.6);}
+.nav.on-dark .nav-links a.on,.nav.on-dark .nav-links a:hover{color:var(--ivory);}
+
+/* ---------- 视图 ---------- */
+.view{display:none;}
+.view.active{display:block;}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+.view.active{animation:viewIn .6s cubic-bezier(.2,.7,.3,1) both;}
+
+/* ---------- 首页 Hero ---------- */
+.hero{
+  position:relative;background:var(--deep);color:var(--ivory);
+  min-height:100vh;display:flex;align-items:center;overflow:hidden;
+}
+.hero::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(900px 520px at 78% 18%,rgba(58,104,110,.45),transparent 62%),
+    radial-gradient(700px 480px at 12% 88%,rgba(176,105,59,.22),transparent 66%),
+    linear-gradient(160deg,#0E1C26 0%,#132833 52%,#0B161E 100%);
+}
+.spotlight{
+  position:absolute;width:620px;height:620px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(180,214,214,.13),transparent 62%);
+  transform:translate(-50%,-50%);transition:opacity .4s;opacity:0;
+}
+.grid-lines{
+  position:absolute;inset:0;opacity:.16;
+  background-image:linear-gradient(rgba(247,245,240,.14) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(247,245,240,.14) 1px,transparent 1px);
+  background-size:88px 88px;
+  mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 78%);
+}
+.hero-inner{
+  position:relative;z-index:2;width:100%;
+  display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center;
+  padding-top:90px;padding-bottom:70px;
+}
+.eyebrow{
+  font-family:'Playfair Display',serif;font-style:italic;font-size:14px;
+  letter-spacing:.14em;color:#D8A87E;margin-bottom:26px;
+  display:flex;align-items:center;gap:14px;
+}
+.eyebrow::before{content:"";width:44px;height:1px;background:currentColor;opacity:.6;}
+.hero h1{font-family:'Noto Serif SC',serif;font-weight:600;line-height:1.06;letter-spacing:.04em;}
+.hero h1 .cn{display:block;font-size:clamp(52px,7.2vw,86px);}
+.hero h1 .en{
+  display:block;font-family:'Playfair Display',serif;font-style:italic;font-weight:400;
+  font-size:clamp(20px,2.6vw,30px);color:rgba(247,245,240,.62);
+  letter-spacing:.01em;margin-top:14px;
+}
+.lede{
+  max-width:430px;margin:30px 0 40px;font-size:14.5px;line-height:1.95;
+  color:rgba(247,245,240,.62);font-weight:300;
+}
+.lede em{font-style:normal;color:rgba(247,245,240,.92);border-bottom:1px solid rgba(216,168,126,.5);padding-bottom:1px;}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap;}
+.btn{
+  display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:2px;
+  font-size:13.5px;letter-spacing:.08em;transition:all .35s cubic-bezier(.2,.8,.3,1);
+  border:1px solid transparent;
+}
+.btn svg{width:15px;height:15px;transition:transform .35s;}
+.btn.primary{background:var(--ivory);color:var(--deep);}
+.btn.primary:hover{background:var(--copper);color:#fff;transform:translateY(-2px);box-shadow:0 14px 30px rgba(176,105,59,.3);}
+.btn.ghost{border-color:rgba(247,245,240,.24);color:rgba(247,245,240,.85);}
+.btn.ghost:hover{border-color:rgba(247,245,240,.6);background:rgba(247,245,240,.05);}
+.btn:hover svg{transform:translateX(4px);}
+
+/* hero 卡片 */
+.hero-card-wrap{display:grid;place-items:center;perspective:1200px;}
+.hcard{
+  width:288px;background:#FBFAF7;border-radius:3px;padding:22px;
+  color:var(--ink);box-shadow:0 40px 80px rgba(0,0,0,.45);
+  transform-style:preserve-3d;transition:transform .3s cubic-bezier(.2,.8,.3,1),box-shadow .5s;
+  position:relative;cursor:pointer;outline-offset:6px;
+}
+.hcard:hover{box-shadow:0 46px 92px rgba(0,0,0,.55);}
+.hcard::after{
+  content:"";position:absolute;inset:0;border:1px solid rgba(14,28,38,.08);border-radius:3px;pointer-events:none;
+}
+.hcard .hc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.tag{
+  font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.14em;
+  text-transform:uppercase;padding:4px 9px;border:1px solid currentColor;color:var(--teal);
+}
+.tag.copper{color:var(--copper);}
+.tag.slate{color:#6C7C86;}
+.hcard .hc-form{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);}
+.hcard img{width:100%;height:150px;object-fit:contain;mix-blend-mode:multiply;}
+.hcard .hc-name{
+  font-family:'Playfair Display',serif;font-size:25px;line-height:1.2;margin-top:12px;
+  transform:translateZ(28px);
+}
+.hcard .hc-cn{font-size:12px;color:var(--muted);letter-spacing:.14em;margin-top:2px;}
+.hcard .hc-foot{
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+  font-family:'JetBrains Mono',monospace;font-size:9px;color:#A9B4BC;letter-spacing:.1em;
+  display:flex;justify-content:space-between;
+}
+
+.scroll-hint{
+  position:absolute;bottom:34px;left:50%;transform:translateX(-50%);z-index:2;
+  font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.3em;
+  color:rgba(247,245,240,.4);display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.scroll-hint span{writing-mode:vertical-rl;}
+.scroll-hint i{display:block;width:1px;height:44px;background:linear-gradient(to bottom,rgba(247,245,240,.5),transparent);animation:drop 2s infinite;}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top;}50%{transform:scaleY(1);transform-origin:top;}51%{transform:scaleY(1);transform-origin:bottom;}100%{transform:scaleY(0);transform-origin:bottom;}}
+
+/* ---------- 动效 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.3,1),transform .9s cubic-bezier(.2,.7,.3,1);transition-delay:var(--d,0s);}
+.reveal.in{opacity:1;transform:none;}
+
+/* ---------- 数据条 ---------- */
+.stats{border-bottom:1px solid var(--line);background:var(--bg);}
+.stats-inner{display:grid;grid-template-columns:repeat(4,1fr);}
+.stat{padding:52px 0;border-right:1px solid var(--line);padding-left:32px;}
+.stat:last-child{border-right:none;}
+.stat .n{font-family:'Playfair Display',serif;font-size:46px;line-height:1;letter-spacing:-.01em;}
+.stat .n small{font-size:16px;color:var(--copper);margin-left:3px;}
+.stat .l{margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);}
+
+/* ---------- 章节标题 ---------- */
+.sec{padding:110px 0;}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;margin-bottom:56px;}
+.sec-head .left .k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--copper);margin-bottom:14px;display:block;}
+.sec-head h2{font-family:'Noto Serif SC',serif;font-size:clamp(28px,3.6vw,40px);font-weight:600;letter-spacing:.03em;line-height:1.25;}
+.sec-head h2 em{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;color:var(--muted);display:block;font-size:.62em;margin-top:6px;letter-spacing:.01em;}
+.sec-head .sub{max-width:300px;font-size:13px;color:var(--ink2);line-height:1.85;}
+
+/* ---------- 入口 ---------- */
+.entries{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.entry{
+  position:relative;background:var(--surface);border:1px solid var(--line);
+  padding:44px 40px 40px;overflow:hidden;transition:.5s cubic-bezier(.2,.8,.3,1);
+}
+.entry::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:var(--deep);
+  transition:width .55s cubic-bezier(.2,.8,.3,1);z-index:0;
+}
+.entry:hover::before{width:100%;}
+.entry>*{position:relative;z-index:1;transition:color .4s;}
+.entry:hover,.entry:hover .desc,.entry:hover .go{color:var(--ivory);}
+.entry .idx{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.2em;color:var(--copper);}
+.entry h3{font-family:'Noto Serif SC',serif;font-size:26px;font-weight:600;margin:16px 0 4px;letter-spacing:.03em;}
+.entry .en{font-family:'Playfair Display',serif;font-style:italic;font-size:14px;color:var(--muted);transition:color .4s;}
+.entry .desc{margin:20px 0 0;font-size:13.5px;line-height:1.9;color:var(--ink2);}
+.entry .go{
+  margin-top:28px;display:flex;align-items:center;gap:9px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;color:var(--deep);
+}
+.entry .go svg{width:16px;height:16px;transition:transform .4s;}
+.entry:hover .go svg{transform:translateX(8px);}
+.entry:hover .en{color:rgba(247,245,240,.55);}
+
+/* ---------- 跑马灯 ---------- */
+.marquee{background:var(--deep);color:var(--ivory);padding:26px 0;overflow:hidden;position:relative;}
+.marquee::before,.marquee::after{
+  content:"";position:absolute;top:0;bottom:0;width:140px;z-index:2;pointer-events:none;
+}
+.marquee::before{left:0;background:linear-gradient(to right,var(--deep),transparent);}
+.marquee::after{right:0;background:linear-gradient(to left,var(--deep),transparent);}
+.mq-track{display:flex;width:max-content;animation:scrollx 46s linear infinite;}
+.marquee:hover .mq-track{animation-play-state:paused;}
+@keyframes scrollx{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.mq-item{
+  display:flex;align-items:center;gap:22px;padding:0 22px;
+  font-family:'Playfair Display',serif;font-size:19px;font-style:italic;
+  color:rgba(247,245,240,.55);white-space:nowrap;
+}
+.mq-item::after{content:"";width:4px;height:4px;border-radius:50%;background:rgba(216,168,126,.6);}
+.mq-item span{font-family:'JetBrains Mono',monospace;font-style:normal;font-size:9px;letter-spacing:.2em;color:rgba(216,168,126,.75);}
+
+/* ---------- 药卡页 ---------- */
+.page-head{padding:150px 0 20px;}
+.page-head .k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--copper);display:block;margin-bottom:16px;}
+.page-head h1{font-family:'Noto Serif SC',serif;font-size:clamp(34px,4.6vw,52px);font-weight:600;letter-spacing:.04em;line-height:1.2;}
+.page-head h1 em{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;color:var(--muted);font-size:.55em;display:block;margin-top:8px;letter-spacing:.02em;}
+.page-head .sub{margin-top:20px;font-size:13.5px;color:var(--ink2);max-width:520px;line-height:1.9;}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(276px,1fr));gap:24px;padding-bottom:110px;}
+.dcard{perspective:1600px;height:404px;cursor:pointer;transition:transform .5s cubic-bezier(.2,.8,.3,1);position:relative;}
+.dcard:hover{transform:translateY(-6px);}
+.dinner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.25,.9,.3,1.02);}
+.dcard.flipped .dinner{transform:rotateY(180deg);}
+.dface{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:var(--surface);border:1px solid var(--line);
+  box-shadow:0 1px 3px rgba(14,28,38,.04);
+  padding:20px;display:flex;flex-direction:column;overflow:hidden;
+  transition:box-shadow .45s,border-color .45s;
+}
+.dcard:hover .dface{box-shadow:var(--shadow-hi);border-color:rgba(14,28,38,.16);}
+.dback{transform:rotateY(180deg);background:#FCFBF8;}
+.d-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.struct{flex:1;display:grid;place-items:center;padding:8px 0;min-height:0;}
+.struct img{max-width:100%;max-height:132px;object-fit:contain;mix-blend-mode:multiply;}
+.struct svg{width:116px;height:86px;color:#B7C6CE;}
+.d-bottom{padding-top:14px;border-top:1px solid var(--line-soft);}
+.d-bottom h3{font-family:'Playfair Display',serif;font-size:22px;line-height:1.25;letter-spacing:.005em;}
+.d-bottom .cn{font-size:11.5px;color:var(--muted);letter-spacing:.1em;margin-top:3px;}
+.d-bottom .pkg{position:absolute;right:18px;bottom:16px;width:38px;height:46px;color:#C6B29F;}
+.d-bottom .pkg.t2{color:#A9C0BC;}
+
+.dback h4{font-family:'Noto Serif SC',serif;font-size:15px;font-weight:600;letter-spacing:.04em;margin-bottom:2px;}
+.dback .sub-en{font-family:'Playfair Display',serif;font-style:italic;font-size:11px;color:var(--muted);margin-bottom:14px;}
+.fld{margin-bottom:10px;}
+.fld .k{
+  display:block;font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--copper);margin-bottom:3px;
+}
+.fld p{margin:0;font-size:11.8px;line-height:1.6;color:#33424D;}
+.fld p em{display:block;font-style:normal;font-size:11px;color:#8C979F;margin-top:1px;line-height:1.55;}
+.fld.note p{color:var(--copper);}
+.fld.note p em{color:#B98D72;}
+.dback .foot{margin-top:auto;padding-top:8px;font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.16em;color:#C4CDD3;text-transform:uppercase;}
+
+/* ---------- 领域页 ---------- */
+.topics{padding-bottom:110px;max-width:920px;}
+.topic{border-top:1px solid var(--line);}
+.topic:last-child{border-bottom:1px solid var(--line);}
+.topic-head{
+  display:grid;grid-template-columns:54px 1fr auto 26px;gap:22px;align-items:center;
+  width:100%;background:none;border:none;padding:30px 4px;cursor:pointer;text-align:left;
+  transition:padding .4s;
+}
+.topic-head:hover{padding-left:12px;}
+.topic .idx{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;color:var(--copper);}
+.topic .tt .en{display:block;font-family:'Playfair Display',serif;font-size:24px;line-height:1.3;}
+.topic .tt .cn{display:block;font-size:12px;color:var(--muted);letter-spacing:.1em;margin-top:3px;}
+.topic .meta{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:right;}
+.topic .plus{width:22px;height:22px;color:var(--ink);transition:transform .45s cubic-bezier(.2,.8,.3,1);}
+.topic.open .plus{transform:rotate(45deg);}
+.topic-body{max-height:0;overflow:hidden;transition:max-height .6s cubic-bezier(.3,.8,.3,1);}
+.topic-inner{padding:0 4px 42px 76px;}
+.topic.open .topic-head .tt{padding-left:0;}
+.t-lead{font-size:14px;line-height:1.95;color:var(--ink2);margin:0 0 22px;max-width:660px;}
+.t-lead em{font-style:normal;color:var(--ink);border-bottom:1px solid rgba(176,105,59,.45);}
+.t-list{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:11px;}
+.t-list li{position:relative;padding-left:20px;font-size:13px;line-height:1.8;color:var(--ink2);}
+.t-list li::before{content:"";position:absolute;left:0;top:11px;width:7px;height:1px;background:var(--copper);}
+.t-list li b{font-weight:400;color:var(--ink);}
+.t-list li .en-term{font-family:'Playfair Display',serif;font-style:italic;color:var(--teal);}
+.t-key{
+  border-left:2px solid var(--copper);padding:16px 0 16px 20px;margin:24px 0;
+  background:linear-gradient(to right,rgba(176,105,59,.05),transparent 70%);
+}
+.t-key .lab{font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--copper);display:block;margin-bottom:8px;}
+.t-key p{margin:0;font-size:13px;line-height:1.85;color:#33424D;}
+.t-quote{
+  margin:26px 0 0;padding:24px 26px;background:var(--deep);color:rgba(247,245,240,.85);
+  font-family:'Playfair Display',serif;font-style:italic;font-size:15.5px;line-height:1.8;
+}
+.t-quote cite{display:block;margin-top:12px;font-style:normal;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.16em;color:rgba(216,168,126,.8);}
+.steps-flow{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0;counter-reset:s;}
+.step-pill{
+  display:flex;align-items:center;gap:9px;border:1px solid var(--line);
+  padding:9px 14px;font-size:11.5px;color:var(--ink2);background:var(--surface);
+}
+.step-pill::before{
+  counter-increment:s;content:counter(s);font-family:'JetBrains Mono',monospace;
+  font-size:9px;color:var(--copper);letter-spacing:.05em;
+}
+
+/* ---------- 术语表 ---------- */
+.terms-wrap{max-width:960px;}
+.term-table{width:100%;border-collapse:collapse;}
+.term-table tr{border-bottom:1px solid var(--line);transition:background .3s;}
+.term-table tr:first-child{border-top:1px solid var(--ink);}
+.term-table tr:hover{background:rgba(176,105,59,.045);}
+.term-table td{padding:16px 16px 16px 0;vertical-align:top;}
+.term-table .t-en{width:33%;font-family:'Playfair Display',serif;font-size:15px;color:var(--ink);line-height:1.45;}
+.term-table .t-en small{display:block;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:3px;line-height:1.5;}
+.term-table .t-cn{width:20%;font-size:13.5px;color:var(--ink);padding-top:18px;}
+.term-table .t-note{font-size:12.8px;color:var(--ink2);line-height:1.8;padding-top:17px;}
+.term-table .t-note em{display:block;font-style:normal;font-size:11.6px;color:var(--muted);margin-top:3px;letter-spacing:.01em;}
+
+.cmp-block{margin-top:76px;}
+.cmp-head{margin-bottom:26px;}
+.cmp-head .k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--copper);display:block;margin-bottom:12px;}
+.cmp-head h3{font-family:'Noto Serif SC',serif;font-size:clamp(24px,3vw,32px);font-weight:600;letter-spacing:.03em;}
+.cmp-head h3 em{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;color:var(--muted);font-size:.75em;margin:0 6px;}
+.cmp{width:100%;border-collapse:collapse;}
+.cmp th{
+  text-align:left;padding:0 16px 14px 0;border-bottom:1px solid var(--ink);
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--muted);font-weight:400;
+}
+.cmp th:nth-child(2),.cmp th:nth-child(3){color:var(--ink);font-size:11px;}
+.cmp td{padding:15px 16px 15px 0;border-bottom:1px solid var(--line);font-size:12.8px;color:var(--ink2);line-height:1.75;vertical-align:top;}
+.cmp td:first-child{width:150px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:19px;}
+.cmp td:nth-child(2){width:34%;}
+.cmp tbody tr{transition:background .3s;}
+.cmp tbody tr:hover{background:rgba(176,105,59,.045);}
+
+/* ---------- 待解问题 ---------- */
+.q-list{list-style:none;padding:0;margin:0;border-top:1px solid var(--line);}
+.q-list li{display:grid;grid-template-columns:66px 1fr;gap:20px;padding:26px 0;border-bottom:1px solid var(--line);align-items:baseline;}
+.q-list .qn{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;color:var(--copper);}
+.q-list p{margin:0;font-size:15px;line-height:1.9;color:var(--ink);max-width:780px;font-weight:300;}
+
+/* ---------- 页脚 ---------- */
+.footer{background:var(--deep);color:rgba(247,245,240,.5);padding:80px 0 44px;}
+.foot-grid{display:grid;grid-template-columns:1.4fr .6fr .6fr;gap:40px;margin-bottom:60px;}
+.footer h5{margin:0 0 16px;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;color:rgba(216,168,126,.9);font-weight:400;}
+.footer .big{font-family:'Playfair Display',serif;font-style:italic;font-size:26px;color:var(--ivory);line-height:1.5;}
+.footer a{display:block;font-size:12.5px;padding:5px 0;transition:color .3s;}
+.footer a:hover{color:var(--ivory);}
+.foot-bar{border-top:1px solid rgba(247,245,240,.1);padding-top:24px;display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;}
+
+/* ---------- 首屏入场 ---------- */
+@keyframes hIn{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:none;}}
+.hero-copy>*{animation:hIn 1s cubic-bezier(.2,.7,.3,1) backwards;}
+.hero-copy>*:nth-child(1){animation-delay:.10s;}
+.hero-copy>*:nth-child(2){animation-delay:.22s;}
+.hero-copy>*:nth-child(3){animation-delay:.36s;}
+.hero-copy>*:nth-child(4){animation-delay:.48s;}
+@keyframes cardIn{from{opacity:0;transform:translateY(34px) scale(.97);}to{opacity:1;transform:none;}}
+.hcard{animation:cardIn 1.2s .3s cubic-bezier(.2,.7,.3,1) backwards;}
+
+/* ---------- 术语索引 ---------- */
+.alpha{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:20px;}
+.al{
+  width:30px;height:30px;display:grid;place-items:center;background:none;
+  border:1px solid transparent;border-radius:0;
+  font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;color:var(--muted);
+  cursor:pointer;transition:.28s cubic-bezier(.2,.8,.3,1);
+}
+.al:hover{color:var(--ink);border-color:var(--line);}
+.al.on{color:var(--ivory);background:var(--deep);border-color:var(--deep);}
+.al[data-l="all"]{width:auto;padding:0 13px;letter-spacing:.16em;}
+.alpha .count{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);}
+.alpha .count b{font-weight:500;color:var(--ink);}
+
+.term-table tr{
+  opacity:0;transform:translateY(12px);
+  transition:opacity .75s cubic-bezier(.2,.7,.3,1),transform .75s cubic-bezier(.2,.7,.3,1),background .3s;
+  transition-delay:calc(var(--i,0) * 45ms);
+}
+.term-table.in tr{opacity:1;transform:none;}
+.term-table tr.dim{opacity:.14!important;transform:none;pointer-events:none;}
+.term-table .t-en{transition:color .3s;}
+.term-table tr:hover .t-en{color:var(--copper);}
+
+/* ---------- 回到顶部 ---------- */
+.totop{
+  position:fixed;right:28px;bottom:28px;width:42px;height:42px;z-index:90;
+  display:grid;place-items:center;background:rgba(255,255,255,.72);backdrop-filter:blur(12px);
+  border:1px solid var(--line);color:var(--ink2);cursor:pointer;padding:0;
+  opacity:0;transform:translateY(12px);pointer-events:none;transition:.45s cubic-bezier(.2,.8,.3,1);
+}
+.totop.show{opacity:1;transform:none;pointer-events:auto;}
+.totop:hover{background:var(--deep);color:var(--ivory);border-color:var(--deep);}
+.totop svg{width:16px;height:16px;transform:rotate(-90deg);}
+
+/* ---------- 领域展开分层 ---------- */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.topic.open .topic-inner>*{animation:fadeUp .5s cubic-bezier(.2,.7,.3,1) both;}
+.topic.open .topic-inner>*:nth-child(2){animation-delay:.06s;}
+.topic.open .topic-inner>*:nth-child(3){animation-delay:.12s;}
+.topic.open .topic-inner>*:nth-child(4){animation-delay:.18s;}
+
+.dcard:focus-visible{outline:2px solid var(--copper);outline-offset:3px;}
+
+/* ---------- 页头细线 ---------- */
+.page-head h1{position:relative;padding-bottom:24px;}
+.page-head h1::after{
+  content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;max-width:360px;
+  background:linear-gradient(to right,var(--ink) 0%,rgba(14,28,38,.35) 55%,transparent 100%);
+  transform:scaleX(0);transform-origin:left;
+  animation:ruleIn 1.1s .2s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes ruleIn{to{transform:scaleX(1);}}
+
+/* ---------- 筛选项 ---------- */
+.chips{
+  position:sticky;top:62px;z-index:40;
+  margin:42px -32px 30px;padding:14px 32px;
+  background:rgba(247,245,240,.84);
+  backdrop-filter:blur(16px) saturate(170%);
+  border-bottom:1px solid var(--line-soft);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.chip{
+  padding:9px 17px;border:1px solid var(--line);background:rgba(255,255,255,.55);
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink2);cursor:pointer;border-radius:0;
+  transition:background .32s,border-color .32s,color .32s,transform .32s,box-shadow .32s;
+}
+.chip:hover{background:#fff;border-color:rgba(14,28,38,.26);color:var(--ink);transform:translateY(-1px);}
+.chip.on{background:var(--deep);border-color:var(--deep);color:var(--ivory);box-shadow:0 10px 22px rgba(14,28,38,.18);}
+.chip.on:hover{transform:translateY(-1px);}
+.chip i{font-style:normal;opacity:.5;margin-left:7px;}
+.chip.on i{opacity:.75;}
+
+.flipall{
+  margin-left:auto;display:inline-flex;align-items:center;gap:9px;background:none;border:none;
+  cursor:pointer;padding:8px 0;color:var(--ink2);
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
+  transition:color .3s;
+}
+.flipall:hover{color:var(--copper);}
+.flipall svg{width:14px;height:14px;transition:transform .6s cubic-bezier(.2,.8,.3,1);}
+.flipall:hover svg{transform:rotate(180deg);}
+
+/* ---------- 卡片细节 ---------- */
+.dface::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--copper);
+  transform:scaleX(0);transform-origin:left;z-index:3;
+  transition:transform .65s cubic-bezier(.2,.8,.3,1);
+}
+.dcard:hover .dface::before{transform:scaleX(1);}
+.struct img{transition:transform .7s cubic-bezier(.2,.8,.3,1),filter .5s;}
+.dcard:hover .struct img{transform:scale(1.055);}
+.d-bottom h3{transition:letter-spacing .5s;}
+.dcard:hover .d-bottom h3{letter-spacing:.012em;}
+
+/* ---------- 领域头 ---------- */
+.topics-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:0 4px 18px;border-bottom:1px solid var(--line-soft);margin-bottom:8px;
+}
+.topics-bar .cnt{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);}
+.topics-bar .cnt b{font-weight:500;color:var(--ink);}
+.expand-all{
+  background:none;border:none;cursor:pointer;padding:6px 0;color:var(--ink2);
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
+  transition:color .3s;
+}
+.expand-all:hover{color:var(--copper);}
+
+.topic{position:relative;transition:background .5s;}
+.topic::after{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--copper);
+  transform:scaleY(0);transform-origin:top;transition:transform .55s cubic-bezier(.2,.8,.3,1);
+}
+.topic:hover::after,.topic.open::after{transform:scaleY(1);}
+.topic.open{background:linear-gradient(to right,rgba(176,105,59,.04),transparent 62%);}
+.topic .idx{font-family:'Playfair Display',serif;font-size:15px;letter-spacing:.06em;color:var(--copper);transition:color .4s;}
+.topic .tt .en{transition:color .35s,transform .45s cubic-bezier(.2,.8,.3,1);}
+.topic-head:hover .tt .en{color:var(--copper);transform:translateX(2px);}
+.topic-head:hover{padding-left:12px;}
+
+/* ---------- 卡片背面分层 ---------- */
+@keyframes bIn{from{opacity:0;transform:translateY(9px);}to{opacity:1;transform:none;}}
+.dcard.flipped .dback>*{animation:bIn .55s cubic-bezier(.2,.7,.3,1) both;}
+.dcard.flipped .dback>*:nth-child(1){animation-delay:.10s;}
+.dcard.flipped .dback>*:nth-child(2){animation-delay:.16s;}
+.dcard.flipped .dback>*:nth-child(3){animation-delay:.23s;}
+.dcard.flipped .dback>*:nth-child(4){animation-delay:.30s;}
+.dcard.flipped .dback>*:nth-child(5){animation-delay:.37s;}
+.dcard.flipped .dback>*:nth-child(6){animation-delay:.44s;}
+.dback{overflow-y:auto;scrollbar-width:none;}
+.dback::-webkit-scrollbar{display:none;}
+.struct img{cursor:zoom-in;}
+
+/* ---------- 结构式放大 ---------- */
+.lightbox{
+  position:fixed;inset:0;z-index:300;display:grid;place-items:center;
+  background:rgba(10,20,26,.94);opacity:0;pointer-events:none;transition:opacity .4s;
+}
+.lightbox.on{opacity:1;pointer-events:auto;}
+.lightbox img{
+  max-width:min(720px,84vw);max-height:76vh;background:#fff;padding:30px;
+  box-shadow:0 40px 90px rgba(0,0,0,.5);
+  transform:scale(.96);transition:transform .45s cubic-bezier(.2,.8,.3,1);
+}
+.lightbox.on img{transform:scale(1);}
+.lb-x{
+  position:absolute;top:26px;right:30px;width:40px;height:40px;background:none;
+  border:1px solid rgba(247,245,240,.3);color:#F7F5F0;cursor:pointer;font-size:15px;
+  transition:.3s;
+}
+.lb-x:hover{background:#F7F5F0;color:var(--deep);border-color:#F7F5F0;}
+
+/* ---------- 领域侧边索引 ---------- */
+.rail{
+  position:fixed;right:30px;top:50%;transform:translateY(-50%);z-index:80;
+  display:flex;flex-direction:column;gap:15px;
+  opacity:0;pointer-events:none;transition:opacity .5s;
+}
+.rail.show{opacity:1;pointer-events:auto;}
+.rail button{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  background:none;border:none;padding:0;cursor:pointer;
+}
+.rail span{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;color:var(--muted);transition:.35s;}
+.rail i{display:block;width:18px;height:1px;background:var(--muted);opacity:.45;transition:.35s;}
+.rail button:hover span{color:var(--ink);}
+.rail button.on span{color:var(--copper);}
+.rail button.on i{width:34px;background:var(--copper);opacity:1;}
+@media (max-width:1240px){.rail{display:none;}}
+
+/* ---------- 来源标注 ---------- */
+.src{
+  margin-top:26px;padding-top:14px;border-top:1px dashed var(--line);
+  display:flex;align-items:center;gap:10px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);
+}
+.src b{font-weight:500;color:var(--copper);}
+
+/* ---------- 药物详情 ---------- */
+.drug-page{padding:132px 0 120px;}
+.dh{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center;padding-bottom:60px;border-bottom:1px solid var(--line);}
+.dh .k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--copper);display:block;margin-bottom:20px;}
+.dh h1{font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(38px,5.2vw,64px);line-height:1.06;letter-spacing:-.01em;}
+.dh .cn{font-size:14px;color:var(--muted);letter-spacing:.18em;margin-top:12px;}
+.dh .en-sub{font-family:'Playfair Display',serif;font-style:italic;font-size:15px;color:var(--ink2);margin-top:22px;line-height:1.7;}
+.dh-meta{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:30px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);}
+.dh-meta b{font-weight:500;color:var(--ink);}
+.dh-fig{background:var(--surface);border:1px solid var(--line);padding:36px;display:grid;place-items:center;min-height:330px;box-shadow:var(--shadow);}
+.dh-fig img{max-width:100%;max-height:300px;mix-blend-mode:multiply;cursor:zoom-in;}
+.dh-fig svg{width:190px;height:146px;color:#B7C6CE;}
+
+.dsec{display:grid;grid-template-columns:130px 1fr;gap:44px;padding:40px 0;border-bottom:1px solid var(--line-soft);}
+.dsec .n{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.2em;color:var(--copper);padding-top:6px;}
+.dsec h3{font-family:'Playfair Display',serif;font-weight:400;font-size:23px;margin-bottom:12px;line-height:1.3;}
+.dsec h3 span{font-family:'Noto Sans SC',sans-serif;font-size:11px;color:var(--muted);letter-spacing:.14em;margin-left:10px;}
+.dsec p{margin:0;font-size:14.5px;line-height:2;color:#33424D;max-width:640px;}
+.dsec p em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.8;}
+.dsec.is-note p{color:var(--copper);}
+.dsec.is-note p em{color:#B98D72;}
+
+.pager{display:flex;justify-content:space-between;gap:20px;margin-top:70px;padding-top:30px;border-top:1px solid var(--ink);position:relative;}
+.pager .khint{
+  position:absolute;left:50%;top:36px;transform:translateX(-50%);
+  font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);white-space:nowrap;
+}
+.pager a{display:flex;flex-direction:column;gap:7px;max-width:46%;transition:color .3s;}
+.pager .lab{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);}
+.pager .nm{font-family:'Playfair Display',serif;font-size:21px;line-height:1.3;transition:transform .4s cubic-bezier(.2,.8,.3,1);}
+.pager a:hover .nm{transform:translateX(-4px);color:var(--copper);}
+.pager a.next{text-align:right;align-items:flex-end;}
+.pager a.next:hover .nm{transform:translateX(4px);}
+
+.backdeck{
+  display:inline-flex;align-items:center;gap:9px;margin-bottom:34px;
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink2);
+  transition:color .3s;
+}
+.backdeck:hover{color:var(--copper);}
+.backdeck svg{width:14px;height:14px;transform:rotate(180deg);transition:transform .35s;}
+.backdeck:hover svg{transform:rotate(180deg) translateX(3px);}
+
+@keyframes dIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+.drug-page>*{animation:dIn .8s cubic-bezier(.2,.7,.3,1) both;}
+.drug-page>*:nth-child(2){animation-delay:.08s;}
+.drug-page>*:nth-child(3){animation-delay:.14s;}
+.drug-page>*:nth-child(4){animation-delay:.2s;}
+.drug-page>*:nth-child(5){animation-delay:.26s;}
+.drug-page>*:nth-child(6){animation-delay:.32s;}
+.drug-page>*:nth-child(7){animation-delay:.38s;}
+
+/* 卡片右上角详情入口 */
+.card-open{
+  position:absolute;top:12px;right:14px;z-index:4;
+  display:flex;align-items:center;gap:5px;padding:4px 8px;background:rgba(255,255,255,.9);
+  font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);border:1px solid var(--line);opacity:0;transform:translateY(-4px);
+  transition:.35s cubic-bezier(.2,.8,.3,1);cursor:pointer;
+}
+.dcard:hover .card-open{opacity:1;transform:none;}
+.card-open:hover{color:var(--deep);border-color:rgba(14,28,38,.3);}
+.card-open svg{width:11px;height:11px;}
+
+@media (max-width:960px){
+  .dh{grid-template-columns:1fr;gap:40px;}
+  .dh-fig{order:-1;min-height:auto;padding:26px;}
+  .dh-fig img{max-height:220px;}
+  .dsec{grid-template-columns:1fr;gap:12px;padding:32px 0;}
+  .dsec .n{padding-top:0;}
+  .drug-page{padding:110px 0 90px;}
+  .pager .khint{display:none;}
+}
+
+/* ---------- 鼠标光斑 / 卡片跟随 ---------- */
+.dface::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .45s;
+  background:radial-gradient(240px 240px at var(--mx,50%) var(--my,50%),rgba(176,105,59,.10),transparent 72%);
+  z-index:2;
+}
+.dcard:hover .dface::after{opacity:1;}
+
+.entry{will-change:transform;}
+.entry:hover .desc{opacity:.92;}
+
+.scroll-hint{cursor:pointer;transition:color .35s;}
+.scroll-hint:hover{color:rgba(247,245,240,.85);}
+.scroll-hint:hover i{animation-duration:1.1s;}
+
+.stat .l{position:relative;display:inline-block;transition:color .35s;}
+.stat .l::after{
+  content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:var(--copper);
+  transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.8,.3,1);
+}
+.stat:hover .n{color:var(--copper);transition:color .35s;}
+.stat:hover .l::after{transform:scaleX(1);}
+
+/* ---------- 响应 ---------- */
+@media (max-width:960px){
+  .hero-inner{grid-template-columns:1fr;gap:48px;padding-top:120px;}
+  .hero-card-wrap{order:-1;}
+  .hcard{width:252px;}
+  .hero{min-height:auto;}
+  .scroll-hint{display:none;}
+  .stats-inner{grid-template-columns:1fr 1fr;}
+  .stat{border-bottom:1px solid var(--line);padding-left:0;}
+  .stat:nth-child(2){border-right:none;}
+  .entries{grid-template-columns:1fr;}
+  .sec{padding:76px 0;}
+  .sec-head{flex-direction:column;align-items:flex-start;gap:16px;}
+  .foot-grid{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:600px){
+  .wrap{padding:0 20px;}
+  .nav-inner{padding:0 20px;height:66px;}
+  .nav.solid .nav-inner{height:58px;}
+  .nav-links a{padding:6px 10px;font-size:12px;}
+  .brand .txt b{font-size:14px;}
+  .hero h1 .cn{font-size:44px;}
+  .lede{font-size:13.5px;}
+  .page-head{padding:120px 0 10px;}
+  .cards{grid-template-columns:1fr;gap:18px;}
+  .dcard{height:390px;}
+  .topic-head{grid-template-columns:34px 1fr 20px;gap:14px;padding:24px 2px;}
+  .topic .meta{display:none;}
+  .topic .tt .en{font-size:19px;}
+  .topic-inner{padding:0 2px 34px 48px;}
+  .t-key{padding-left:14px;}
+  .foot-grid{grid-template-columns:1fr;}
+  .foot-bar{flex-direction:column;gap:8px;}
+  .totop{right:18px;bottom:18px;width:38px;height:38px;}
+  .al{width:27px;height:27px;font-size:10px;}
+  .alpha .count{display:none;}
+  .chips{margin:30px -20px 22px;padding:11px 20px;top:56px;gap:8px;}
+  .chip{padding:7px 12px;font-size:9px;}
+  .flipall{width:100%;justify-content:flex-end;margin-left:0;padding-top:2px;}
+  .topics-bar{padding-bottom:14px;}
+  .page-head h1{padding-bottom:18px;}
+  .card-open{opacity:.75;transform:none;top:10px;right:10px;font-size:8px;padding:3px 6px;}
+  .pager .nm{font-size:17px;}
+}
+@media (max-width:640px){
+  .term-table .t-en{width:56%;font-size:13.5px;}
+  .term-table .t-cn{width:auto;font-size:12.5px;padding-top:16px;}
+  .term-table .t-note{display:none;}
+  .term-table td{padding:14px 8px 14px 0;}
+  .cmp-block{margin-top:56px;overflow-x:auto;}
+  .cmp{min-width:520px;}
+  .cmp td:first-child{width:100px;font-size:8px;}
+  .cmp th,.cmp td{padding-right:10px;}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;}
+  .reveal{opacity:1;transform:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 4.5v5h-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pkg" viewBox="0 0 64 76">
+      <path d="M9 22 L18 12 L57 12 L48 22 Z" fill="#F6F4EF" stroke="currentColor" stroke-width="1.1" stroke-opacity=".5"/>
+      <path d="M48 22 L57 12 L57 56 L48 66 Z" fill="#EDE9E2" stroke="currentColor" stroke-width="1.1" stroke-opacity=".5"/>
+      <rect x="9" y="22" width="39" height="44" rx="1" fill="#fff" stroke="currentColor" stroke-width="1.1" stroke-opacity=".5"/>
+      <rect x="9" y="33" width="39" height="8" fill="currentColor" opacity=".55"/>
+      <rect x="14" y="46" width="20" height="1.8" rx=".9" fill="currentColor" opacity=".3"/>
+      <rect x="14" y="50.5" width="13" height="1.8" rx=".9" fill="currentColor" opacity=".22"/>
+      <rect x="14" y="55" width="16" height="1.8" rx=".9" fill="currentColor" opacity=".16"/>
+    </symbol>
+    <symbol id="i-peptide" viewBox="0 0 120 90">
+      <path d="M12 62 C28 34 44 74 60 46 C72 26 90 52 108 34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      <g fill="currentColor" opacity=".8">
+        <circle cx="12" cy="62" r="2.6"/><circle cx="26" cy="44" r="2.6"/><circle cx="40" cy="64" r="2.6"/>
+        <circle cx="54" cy="50" r="2.6"/><circle cx="68" cy="40" r="2.6"/><circle cx="82" cy="46" r="2.6"/>
+        <circle cx="96" cy="40" r="2.6"/><circle cx="108" cy="34" r="2.6"/>
+      </g>
+    </symbol>
+    <symbol id="i-antibody" viewBox="0 0 120 90">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M60 78 V50"/><path d="M60 50 L30 20"/><path d="M60 50 L90 20"/>
+        <path d="M30 20 v-8M30 20 h-8"/><path d="M90 20 v-8M90 20 h8"/><path d="M46 58 h28"/>
+      </g>
+    </symbol>
+    <symbol id="i-logo" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="1.4">
+        <rect x="5" y="12" width="22" height="9" rx="4.5"/><path d="M16 12v9"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#/">
+      <span class="logo"><svg width="26" height="26"><use href="#i-logo"/></svg></span>
+      <span class="txt"><b>药箱笔记</b><span>Medicine Box</span></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#/">Home</a>
+      <a href="#/drugs">Drug Cards</a>
+      <a href="#/topics">Field Notes</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ========== 首页 ========== -->
+<section class="view" id="view-home">
+
+  <div class="hero" id="hero">
+    <div class="grid-lines"></div>
+    <div class="spotlight" id="spot"></div>
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <div class="eyebrow">Vol. 01 — Pharmacy Notes</div>
+        <h1>
+          <span class="cn">药箱笔记</span>
+          <span class="en">A field guide to molecules</span>
+        </h1>
+        <p class="lede">
+          Fourteen molecules, five delivery problems, and the notes I kept while learning them.
+        </p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#/drugs">Enter the deck <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn ghost" href="#/topics">Field notes <svg><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+
+      <div class="hero-card-wrap">
+        <div class="hcard" id="heroCard" role="link" tabindex="0" data-href="#/drug/0">
+          <div class="hc-top">
+            <span class="tag">Small Molecule</span>
+            <span class="hc-form">C₉H₈O₄</span>
+          </div>
+          <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LQybbb9BroibCvxBkotco1xpn9c" alt="Aspirin structure">
+          <div class="hc-name">Aspirin</div>
+          <div class="hc-cn">阿司匹林 · 21 atoms</div>
+          <div class="hc-foot"><span>COX-1 / COX-2</span><span>No. 01</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-hint"><span>Scroll</span><i></i></div>
+  </div>
+
+  <div class="stats">
+    <div class="wrap stats-inner">
+      <div class="stat reveal"><div class="n" data-count="14">0</div><div class="l">Molecules</div></div>
+      <div class="stat reveal" style="--d:.1s"><div class="n" data-count="5">0</div><div class="l">Field Topics</div></div>
+      <div class="stat reveal" style="--d:.2s"><div class="n" data-count="3">0</div><div class="l">Source Decks</div></div>
+      <div class="stat reveal" style="--d:.3s"><div class="n" data-count="1">0</div><div class="l">Author</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="left">
+          <span class="k">Contents</span>
+          <h2>两个部分<em>Two ways in</em></h2>
+        </div>
+        <p class="sub">The deck is what I memorise. The field notes are what I'm still trying to understand.</p>
+      </div>
+
+      <div class="entries">
+        <a class="entry reveal" href="#/drugs">
+          <div class="idx">01 — THE DECK</div>
+          <h3>药卡</h3>
+          <div class="en">Fourteen cards, flipped</div>
+          <p class="desc">Aspirin, paracetamol, ibuprofen, caffeine, diazepam, insulin, octreotide, hGH, rituximab, glucose, ferrous sulphate, ethanol, castor oil, NaCl — structure and formula on the front, target and mechanism on the back.</p>
+          <div class="go">VIEW ALL <svg><use href="#i-arrow"/></svg></div>
+        </a>
+        <a class="entry reveal" style="--d:.12s" href="#/topics">
+          <div class="idx">02 — FIELD NOTES</div>
+          <h3>领域</h3>
+          <div class="en">Inhalation &amp; delivery</div>
+          <p class="desc">pMDI · DPI · nebulisation · lipid nanoparticles · respirable fraction — five threads from three lecture decks, with the devices, the numbers and the failure modes behind them.</p>
+          <div class="go">READ NOTES <svg><use href="#i-arrow"/></svg></div>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="marquee">
+    <div class="mq-track" id="mq">
+      <div class="mq-item"><span>01</span>Aspirin</div>
+      <div class="mq-item"><span>02</span>Paracetamol</div>
+      <div class="mq-item"><span>03</span>Ibuprofen</div>
+      <div class="mq-item"><span>04</span>Caffeine</div>
+      <div class="mq-item"><span>05</span>Diazepam</div>
+      <div class="mq-item"><span>06</span>Insulin</div>
+      <div class="mq-item"><span>07</span>Octreotide</div>
+      <div class="mq-item"><span>08</span>hGH</div>
+      <div class="mq-item"><span>09</span>Rituximab</div>
+      <div class="mq-item"><span>10</span>Glucose</div>
+      <div class="mq-item"><span>11</span>Ferrous sulphate</div>
+      <div class="mq-item"><span>12</span>Ethanol</div>
+      <div class="mq-item"><span>13</span>Castor oil</div>
+      <div class="mq-item"><span>14</span>Sodium chloride</div>
+      <div class="mq-item"><span>01</span>Aspirin</div>
+      <div class="mq-item"><span>02</span>Paracetamol</div>
+      <div class="mq-item"><span>03</span>Ibuprofen</div>
+      <div class="mq-item"><span>04</span>Caffeine</div>
+      <div class="mq-item"><span>05</span>Diazepam</div>
+      <div class="mq-item"><span>06</span>Insulin</div>
+      <div class="mq-item"><span>07</span>Octreotide</div>
+      <div class="mq-item"><span>08</span>hGH</div>
+      <div class="mq-item"><span>09</span>Rituximab</div>
+      <div class="mq-item"><span>10</span>Glucose</div>
+      <div class="mq-item"><span>11</span>Ferrous sulphate</div>
+      <div class="mq-item"><span>12</span>Ethanol</div>
+      <div class="mq-item"><span>13</span>Castor oil</div>
+      <div class="mq-item"><span>14</span>Sodium chloride</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="left">
+          <span class="k">Glossary</span>
+          <h2>术语速查<em>What the words actually mean</em></h2>
+        </div>
+      </div>
+
+      <div class="terms-wrap">
+        <div class="alpha reveal">
+          <button class="al on" data-l="all">ALL</button>
+          <button class="al" data-l="C">C</button>
+          <button class="al" data-l="D">D</button>
+          <button class="al" data-l="L">L</button>
+          <button class="al" data-l="M">M</button>
+          <button class="al" data-l="P">P</button>
+          <button class="al" data-l="R">R</button>
+          <button class="al" data-l="S">S</button>
+          <span class="count"><b id="termCount">12</b> terms</span>
+        </div>
+
+        <table class="term-table" id="termTable">
+          <tbody>
+            <tr data-l="P"><td class="t-en">pMDI<small>Pressurised metered dose inhaler</small></td><td class="t-cn">定压吸入器</td><td class="t-note">Press the valve, get one metered dose of aerosol.<em>按压一次，释放一个固定剂量。</em></td></tr>
+            <tr data-l="D"><td class="t-en">DPI<small>Dry powder inhaler</small></td><td class="t-cn">干粉吸入器</td><td class="t-note">No propellant — the patient's own breath carries the powder.<em>不用抛射剂，靠患者吸气把粉末带进肺里。</em></td></tr>
+            <tr data-l="P"><td class="t-en">Propellant<small>—</small></td><td class="t-cn">抛射剂</td><td class="t-note">Volatile liquid that pressurises the canister: CFC first, HFA now.<em>罐内提供压力，早期 CFC，现用 HFA。</em></td></tr>
+            <tr data-l="S"><td class="t-en">Surfactant<small>—</small></td><td class="t-cn">表面活性剂</td><td class="t-note">Coats the micronised particles so they don't clump together.<em>包在微粉表面，防止聚集成团。</em></td></tr>
+            <tr data-l="C"><td class="t-en">Cosolvent<small>—</small></td><td class="t-cn">共溶剂</td><td class="t-note">Ethanol or glycerin, added so the drug can dissolve.<em>乙醇、甘油一类，帮助药物溶解。</em></td></tr>
+            <tr data-l="M"><td class="t-en">Micronised drug<small>—</small></td><td class="t-cn">微粉化药物</td><td class="t-note">Ground to micrometre size — otherwise it never enters the airway.<em>粒径研磨到微米级，否则进不了气道。</em></td></tr>
+            <tr data-l="S"><td class="t-en">Solution / Suspension aerosol<small>—</small></td><td class="t-cn">溶液型 / 混悬型气雾剂</td><td class="t-note">Drug either dissolved as molecules, or suspended as solid particles.<em>以分子溶解，或以颗粒悬浮。</em></td></tr>
+            <tr data-l="D"><td class="t-en">Dynamic equilibrium<small>—</small></td><td class="t-cn">动态平衡</td><td class="t-note">Evaporation rate equals condensation rate; liquid and vapour coexist.<em>蒸发与冷凝速率相等，液气共存。</em></td></tr>
+            <tr data-l="C"><td class="t-en">Carrier<small>—</small></td><td class="t-cn">载体</td><td class="t-note">Mainly lactose in DPI, keeping the fine powder dispersed and flowable.<em>DPI 中主要是乳糖，帮助细粉分散流动。</em></td></tr>
+            <tr data-l="R"><td class="t-en">Respirable fraction<small>—</small></td><td class="t-cn">可吸入分数</td><td class="t-note">The share of particles that actually reaches the alveoli.<em>真正到达肺泡的颗粒比例。</em></td></tr>
+            <tr data-l="M"><td class="t-en">Mucociliary clearance<small>—</small></td><td class="t-cn">黏液纤毛清除</td><td class="t-note">The airway sweeps foreign particles upward and out.<em>气道把外来颗粒往上扫出。</em></td></tr>
+            <tr data-l="L"><td class="t-en">LNP<small>Lipid nanoparticle</small></td><td class="t-cn">脂质纳米粒</td><td class="t-note">Lipid carriers that encapsulate and protect mRNA for intracellular delivery.<em>包裹并保护 mRNA，把核酸送进细胞。</em></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 药卡 ========== -->
+<section class="view" id="view-drugs">
+  <div class="wrap">
+    <div class="page-head">
+      <span class="k reveal">The Deck</span>
+      <h1 class="reveal">药卡<em>Fourteen molecules, front and back</em></h1>
+      <p class="sub reveal">Fourteen molecules — aspirin, paracetamol, ibuprofen, caffeine, diazepam, glucose, ethanol, NaCl, ferrous sulphate, castor oil, insulin, octreotide, hGH, rituximab. Front: structure and formula. Back: target, mechanism, and what it costs.</p>
+    </div>
+
+    <div class="chips">
+      <button class="chip on" data-filter="all">All <i>14</i></button>
+      <button class="chip" data-filter="small">Small molecule <i>5</i></button>
+      <button class="chip" data-filter="bio">Biologic <i>4</i></button>
+      <button class="chip" data-filter="aux">Excipient / Salt <i>5</i></button>
+      <button class="flipall" id="flipAll"><svg><use href="#i-flip"/></svg><span>Flip all</span></button>
+    </div>
+
+    <div class="cards">
+
+      <div class="dcard reveal" data-cat="small" style="--d:0s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag">Small Molecule</span><span class="hc-form">C₉H₈O₄</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LQybbb9BroibCvxBkotco1xpn9c" alt="Aspirin"></div>
+            <div class="d-bottom">
+              <h3>Aspirin</h3><div class="cn">阿司匹林</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Aspirin · 阿司匹林</h4>
+            <div class="sub-en">Acetylsalicylic acid</div>
+            <div class="fld"><span class="k">Target</span><p>COX-1 / COX-2</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>Acetylates a serine residue; irreversible COX inhibition.<em>乙酰化丝氨酸残基，不可逆抑制环氧合酶。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Hydrolyses in moist air — that's the vinegar smell.<em>酯键水解产生醋酸味，所以要防潮保存。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>Gastric irritation, bleeding risk.</p></div>
+            <div class="foot">Medicine · 21 atoms</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="small" style="--d:.05s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag">Small Molecule</span><span class="hc-form">C₈H₉NO₂</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Z6cRbKy0JoszIExaXdUc0FY0nXd" alt="Paracetamol"></div>
+            <div class="d-bottom">
+              <h3>Paracetamol</h3><div class="cn">对乙酰氨基酚</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Paracetamol · 对乙酰氨基酚</h4>
+            <div class="sub-en">Acetaminophen</div>
+            <div class="fld"><span class="k">Target</span><p>Central COX, weak peripherally.</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>Reduces central prostaglandin synthesis.<em>抑制中枢前列腺素合成，退热止痛。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Almost no anti-inflammatory action.<em>几乎不抗炎，炎症性疼痛不如布洛芬。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>Overdose → NAPQI → liver injury.</p></div>
+            <div class="foot">Medicine · 20 atoms</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="small" style="--d:.1s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag">Small Molecule</span><span class="hc-form">C₁₃H₁₈O₂</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FagebbDbno1F0IxN4wtcAQc4nbf" alt="Ibuprofen"></div>
+            <div class="d-bottom">
+              <h3>Ibuprofen</h3><div class="cn">布洛芬</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Ibuprofen · 布洛芬</h4>
+            <div class="sub-en">2-(4-isobutylphenyl)propanoic acid</div>
+            <div class="fld"><span class="k">Target</span><p>COX-1 / COX-2, reversible.</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>Reversible occupancy of the active site.<em>可逆占据活性位点，抗炎作用强于阿司匹林。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>One chiral centre — only the S-form is active.<em>只有 S-构型真正有活性。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>GI and cardiovascular risk, dose-dependent.</p></div>
+            <div class="foot">Medicine · 33 atoms</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="small" style="--d:.15s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag">Small Molecule</span><span class="hc-form">C₈H₁₀N₄O₂</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/W9jWbebhCoMV3Xx2edActDodnsd" alt="Caffeine"></div>
+            <div class="d-bottom">
+              <h3>Caffeine</h3><div class="cn">咖啡因</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Caffeine · 咖啡因</h4>
+            <div class="sub-en">1,3,7-trimethylxanthine</div>
+            <div class="fld"><span class="k">Target</span><p>Adenosine A₁ / A₂A receptors</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>Antagonises adenosine; blocks the inhibitory signal.<em>拮抗腺苷受体，阻断抑制性信号。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Its skeleton resembles adenine — that's why it fits.<em>骨架接近腺嘌呤，所以能占住位点。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>Palpitations, insomnia, withdrawal headache.</p></div>
+            <div class="foot">Medicine · 24 atoms</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="small" style="--d:.2s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag">Small Molecule</span><span class="hc-form">C₁₆H₁₃ClN₂O</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BOzwbBsbwovmSZxzznDcsDOnncf" alt="Diazepam"></div>
+            <div class="d-bottom">
+              <h3>Diazepam</h3><div class="cn">地西泮</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Diazepam · 地西泮</h4>
+            <div class="sub-en">1,4-benzodiazepine</div>
+            <div class="fld"><span class="k">Target</span><p>Benzodiazepine site on GABA-A</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>Enhances GABA; more chloride influx.<em>增强 GABA 作用，氯离子内流增加。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>It doesn't open the channel — it widens GABA's door.<em>自己不开通道，只放大 GABA 的作用。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>Sedation, dependence; never with alcohol.</p></div>
+            <div class="foot">Medicine · 32 atoms</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="bio" style="--d:.05s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag copper">Biologic</span><span class="hc-form">51 aa · 797 atoms</span></div>
+            <div class="struct"><svg><use href="#i-peptide"/></svg></div>
+            <div class="d-bottom">
+              <h3>Insulin</h3><div class="cn">胰岛素</div>
+              <svg class="pkg t2"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Insulin · 胰岛素</h4>
+            <div class="sub-en">Two chains, three disulfide bonds</div>
+            <div class="fld"><span class="k">Target</span><p>Insulin receptor (tyrosine kinase)</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>GLUT4 translocation; glucose uptake rises.<em>受体磷酸化后 GLUT4 转位，葡萄糖摄取增加。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Destroyed by acid and proteases — injection only.<em>口服会被降解，只能注射，需冷链。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>Hypoglycaemia is the main risk.</p></div>
+            <div class="foot">Medicine · protein</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="bio" style="--d:.1s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag copper">Biologic</span><span class="hc-form">8 aa · 137 atoms</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Dg1kbcZpMow5JIxHb5mc5xEynff" alt="Octreotide"></div>
+            <div class="d-bottom">
+              <h3>Octreotide</h3><div class="cn">奥曲肽</div>
+              <svg class="pkg t2"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Octreotide · 奥曲肽</h4>
+            <div class="sub-en">Somatostatin analogue</div>
+            <div class="fld"><span class="k">Target</span><p>SSTR2 / SSTR5</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>Agonist; suppresses hormone and gut secretion.<em>抑制多种激素分泌与胃肠分泌。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>D-residues stretch minutes into hours.<em>天然肽几分钟降解，改造后能撑几小时。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>GI upset, gallstones; injection only.</p></div>
+            <div class="foot">Medicine · peptide</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="bio" style="--d:.15s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag copper">Biologic</span><span class="hc-form">191 aa · 3000 atoms</span></div>
+            <div class="struct"><svg><use href="#i-peptide"/></svg></div>
+            <div class="d-bottom">
+              <h3>hGH</h3><div class="cn">人生长激素</div>
+              <svg class="pkg t2"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>hGH · 人生长激素</h4>
+            <div class="sub-en">Human growth hormone</div>
+            <div class="fld"><span class="k">Target</span><p>Growth hormone receptor (GHR)</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>Drives hepatic IGF-1 production.<em>促肝脏产生 IGF-1，推动生长。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Roughly 150× the atoms of aspirin.<em>与阿司匹林差约 150 倍原子数，生产条件完全不同。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>Injection only; acromegaly risk if misused.</p></div>
+            <div class="foot">Medicine · protein</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="bio" style="--d:.2s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag copper">Biologic</span><span class="hc-form">≈ 25,000 atoms</span></div>
+            <div class="struct"><svg><use href="#i-antibody"/></svg></div>
+            <div class="d-bottom">
+              <h3>Rituximab</h3><div class="cn">利妥昔单抗</div>
+              <svg class="pkg t2"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Rituximab · 利妥昔单抗</h4>
+            <div class="sub-en">Chimeric IgG1 monoclonal antibody</div>
+            <div class="fld"><span class="k">Target</span><p>CD20 on B cells</p></div>
+            <div class="fld"><span class="k">Mechanism</span><p>ADCC and CDC after binding.<em>结合后通过 ADCC 与 CDC 清除 B 细胞。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Two heavy + two light chains, ~145 kDa.<em>这个体量决定了它不能口服、不能高温。</em></p></div>
+            <div class="fld"><span class="k">Cost</span><p>Infusion reactions; infection risk.</p></div>
+            <div class="foot">Medicine · antibody</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="aux" style="--d:.05s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag slate">Excipient</span><span class="hc-form">C₆H₁₂O₆</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RIIgb6WzDoCMaXxnNWWcGnVynrf" alt="Glucose"></div>
+            <div class="d-bottom">
+              <h3>Glucose</h3><div class="cn">葡萄糖</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Glucose · 葡萄糖</h4>
+            <div class="sub-en">Dextrose</div>
+            <div class="fld"><span class="k">Role</span><p>Fluid therapy and a common excipient.</p></div>
+            <div class="fld"><span class="k">Property</span><p>Hygroscopic; reducing sugar — Maillard with amines.<em>易吸湿；有还原性，与氨基化合物发生美拉德反应。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Those two facts alone rule it out of many formulations.<em>光这两条就能把它排除在很多处方外。</em></p></div>
+            <div class="fld"><span class="k">Caution</span><p>Dose control in diabetes.</p></div>
+            <div class="foot">Medicine · excipient</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="aux" style="--d:.1s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag slate">Salt</span><span class="hc-form">FeSO₄·7H₂O</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C1X4bs7nNozVT3xEkJkcZ7YenS1" alt="Ferrous sulphate"></div>
+            <div class="d-bottom">
+              <h3>Ferrous sulphate</h3><div class="cn">硫酸亚铁</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Ferrous sulphate · 硫酸亚铁</h4>
+            <div class="sub-en">Iron(II) sulphate</div>
+            <div class="fld"><span class="k">Role</span><p>Iron supplement; Fe²⁺ is the absorbable form.</p></div>
+            <div class="fld"><span class="k">Property</span><p>Oxidises in moist air to brown-yellow Fe³⁺.<em>潮湿空气中迅速氧化，表面变棕黄色。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>The colour change is the evidence.<em>颜色变化就是 Fe²⁺ → Fe³⁺ 的证据，吸收率随之下降。</em></p></div>
+            <div class="fld"><span class="k">Caution</span><p>GI irritation; take after meals.</p></div>
+            <div class="foot">Medicine · salt</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="aux" style="--d:.15s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag slate">Solvent</span><span class="hc-form">C₂H₅OH</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HUBlbY9Zjoyp9Ox2NjyclEn1nlb" alt="Ethanol"></div>
+            <div class="d-bottom">
+              <h3>Ethanol</h3><div class="cn">乙醇</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Ethanol · 乙醇</h4>
+            <div class="sub-en">Ethyl alcohol</div>
+            <div class="fld"><span class="k">Role</span><p>Solvent and disinfectant.</p></div>
+            <div class="fld"><span class="k">Property</span><p>One hydroxyl sets hydrophilicity; longer chains turn lipophilic.<em>羟基决定亲水性，碳链越长越亲脂。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>The pentanol isomers differ by chain and branching alone.<em>戊醇异构体的差异全来自碳链与支链。</em></p></div>
+            <div class="fld"><span class="k">Caution</span><p>Volatile, flammable; watch residue.</p></div>
+            <div class="foot">Medicine · solvent</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="aux" style="--d:.2s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag slate">Oil</span><span class="hc-form">C₁₈H₃₄O₃</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YLVebP9Mbo5bVdxWKa7cc0cfnCc" alt="Ricinoleic acid"></div>
+            <div class="d-bottom">
+              <h3>Castor oil</h3><div class="cn">蓖麻油</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Castor oil · 蓖麻油</h4>
+            <div class="sub-en">Mainly ricinoleic acid</div>
+            <div class="fld"><span class="k">Role</span><p>Solvent and vehicle.</p></div>
+            <div class="fld"><span class="k">Property</span><p>One hydroxyl, one double bond on the chain.<em>脂肪酸链上带一个羟基和一个双键。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>That hydroxyl raises viscosity and lets PEG attach.<em>羟基让它黏度大，也能接聚乙二醇做成表面活性剂。</em></p></div>
+            <div class="fld"><span class="k">Caution</span><p>Mild laxative; rancidifies on oxidation.</p></div>
+            <div class="foot">Medicine · oil</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dcard reveal" data-cat="aux" style="--d:.25s">
+        <div class="dinner">
+          <div class="dface">
+            <div class="d-top"><span class="tag slate">Salt</span><span class="hc-form">NaCl</span></div>
+            <div class="struct"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XWSfbhe23oZI3Yx6D3iccUIRnqd" alt="Sodium chloride"></div>
+            <div class="d-bottom">
+              <h3>Sodium chloride</h3><div class="cn">氯化钠</div>
+              <svg class="pkg"><use href="#i-pkg"/></svg>
+            </div>
+          </div>
+          <div class="dface dback">
+            <h4>Sodium chloride · 氯化钠</h4>
+            <div class="sub-en">Isotonic agent</div>
+            <div class="fld"><span class="k">Role</span><p>Isotonic agent, normal saline.</p></div>
+            <div class="fld"><span class="k">Property</span><p>0.9% is isotonic with plasma.<em>商品级含少量 CaCl₂、MgCl₂，吸潮后结块。</em></p></div>
+            <div class="fld note"><span class="k">Note</span><p>Caking is trace impurities absorbing moisture.<em>结块不是纯度问题，是杂质吸潮。</em></p></div>
+            <div class="fld"><span class="k">Caution</span><p>Sodium restriction in heart failure.</p></div>
+            <div class="foot">Medicine · salt</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ========== 领域 ========== -->
+<section class="view" id="view-topics">
+  <div class="wrap">
+    <div class="page-head">
+      <span class="k reveal">Field Notes</span>
+      <h1 class="reveal">领域<em>Inhalation &amp; pulmonary delivery</em></h1>
+      <p class="sub reveal">Five threads from three decks — what a pMDI actually contains, why a DPI needs no propellant, what nebulisation does that inhalers can't, how lipid nanoparticles carry nucleic acids into cells, and what the respirable fraction really measures.</p>
+    </div>
+
+    <div class="topics-bar reveal">
+      <span class="cnt"><b>05</b> topics &nbsp;·&nbsp; <b>03</b> source decks</span>
+      <button class="expand-all" id="expandAll">Expand all</button>
+    </div>
+
+    <div class="rail" id="rail" aria-label="Topic index">
+      <button data-i="0"><span>01</span><i></i></button>
+      <button data-i="1"><span>02</span><i></i></button>
+      <button data-i="2"><span>03</span><i></i></button>
+      <button data-i="3"><span>04</span><i></i></button>
+      <button data-i="4"><span>05</span><i></i></button>
+    </div>
+
+    <div class="topics">
+
+      <article class="topic reveal">
+        <button class="topic-head">
+          <span class="idx">01</span>
+          <span class="tt"><span class="en">Pressurised Metered Dose Inhaler</span><span class="cn">pMDI 定压吸入器</span></span>
+          <span class="meta">Device · Propellant</span>
+          <svg class="plus"><use href="#i-plus"/></svg>
+        </button>
+        <div class="topic-body">
+          <div class="topic-inner">
+            <p class="t-lead">The canister you press. Drug, propellant and excipients, sprayed into the airway — the drug is either <em>dissolved</em> or <em>suspended</em> in the propellant.</p>
+            <ul class="t-list">
+              <li><b>Composition</b> — drug, propellant, excipients. <span class="en-term">Surfactant</span> keeps micronised particles from agglomerating; <span class="en-term">cosolvent</span> (ethanol, glycerin) helps dissolution.</li>
+              <li><b>Types</b> — traditional solution and suspension aerosols; newer co-suspension delivery technology.</li>
+              <li><b>Route</b> — oral inhalation, and also usable through the nose.</li>
+              <li><b>Why you must shake</b> — drug particles settle at the bottom by gravity. Shaking redistributes them. Without it, the delivered dose is insufficient and variable.</li>
+            </ul>
+            <div class="t-key">
+              <span class="lab">Physics behind the canister</span>
+              <p>Inside a sealed canister, liquid propellant and its vapour reach <b>dynamic equilibrium</b> — the rate of evaporation equals the rate of condensation. Temperature shifts that balance, which is why dose consistency is a formulation problem, not only a device problem.</p>
+            </div>
+            <div class="t-key" style="border-color:var(--teal);">
+              <span class="lab">CFC → HFA</span>
+              <p>CFC is symmetric and low in polarity; HFA is asymmetric and more polar. The original surfactants and drugs were designed for CFC, so they cannot dissolve well in HFA — <b>reformulation was unavoidable</b>.</p>
+            </div>
+            <div class="steps-flow">
+              <span class="step-pill">Open &amp; shake ~10×</span>
+              <span class="step-pill">Breathe out fully</span>
+              <span class="step-pill">Seal lips</span>
+              <span class="step-pill">Press while breathing in</span>
+              <span class="step-pill">Hold ~10 s</span>
+              <span class="step-pill">Breathe out slowly</span>
+            </div>
+            <div class="src"><b>Source</b> pMDI &amp; DPI deck</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="topic reveal">
+        <button class="topic-head">
+          <span class="idx">02</span>
+          <span class="tt"><span class="en">Dry Powder Inhaler</span><span class="cn">DPI 干粉吸入器</span></span>
+          <span class="meta">Device · Carrier</span>
+          <svg class="plus"><use href="#i-plus"/></svg>
+        </button>
+        <div class="topic-body">
+          <div class="topic-inner">
+            <p class="t-lead">No propellant. The energy comes from your own breath — the powder simply follows the airflow into the lung.</p>
+            <ul class="t-list">
+              <li><b>Composition</b> — drug plus excipients; the carrier is mainly <span class="en-term">lactose</span>.</li>
+              <li><b>Types</b> — carrier-based formulations are the most common; carrier-free is the newer approach.</li>
+              <li><b>Three device families</b> — single-dose capsule inhaler (<i>HandiHaler</i>), multi-dose reservoir inhaler (<i>Turbuhaler</i>), blister inhaler (<i>Accuhaler</i>).</li>
+            </ul>
+            <div class="t-key">
+              <span class="lab">pMDI vs DPI</span>
+              <p><b>pMDI</b>: you press, the medicine sprays — pressing and inhaling must be coordinated.
+              <b>DPI</b>: no pressing at all — you just breathe in hard. Coordination is the pMDI problem; inspiratory flow is the DPI problem.</p>
+            </div>
+            <div class="steps-flow">
+              <span class="step-pill">Insert capsule</span>
+              <span class="step-pill">Pierce 1–2×</span>
+              <span class="step-pill">Exhale fully</span>
+              <span class="step-pill">Inhale deeply &amp; forcefully</span>
+              <span class="step-pill">Hold 5–10 s</span>
+              <span class="step-pill">Rinse mouth</span>
+            </div>
+            <div class="src"><b>Source</b> pMDI &amp; DPI deck</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="topic reveal">
+        <button class="topic-head">
+          <span class="idx">03</span>
+          <span class="tt"><span class="en">Nebulisation &amp; the Nanoparticle Problem</span><span class="cn">雾化与纳米颗粒的三个挑战</span></span>
+          <span class="meta">Particle · Barrier</span>
+          <svg class="plus"><use href="#i-plus"/></svg>
+        </button>
+        <div class="topic-body">
+          <div class="topic-inner">
+            <p class="t-lead">Nebulised droplets sit around 0.5–5 µm. Nanoparticles are 0.001–0.1 µm — three orders of magnitude smaller. That gap creates three barriers.</p>
+            <ul class="t-list">
+              <li><b>Challenge 1 — clearance.</b> Too small to be retained at the site of action, so they are rapidly cleared from the lung and never exert their effect.</li>
+              <li><b>Challenge 2 — degradation.</b> Nucleic acids are easily broken down by nucleases in the respiratory tract.</li>
+              <li><b>Challenge 3 — charge repulsion.</b> The lung epithelium carries a negative charge, and so do nucleic acids. The electrostatic repulsion makes cell entry difficult.</li>
+            </ul>
+            <div class="t-key">
+              <span class="lab">Read together</span>
+              <p>The three challenges are not separate problems — they are the same problem seen at three scales: <b>retention</b>, <b>stability</b>, and <b>entry</b>. A useful carrier has to solve all three at once.</p>
+            </div>
+            <div class="src"><b>Source</b> Nebulisation deck</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="topic reveal">
+        <button class="topic-head">
+          <span class="idx">04</span>
+          <span class="tt"><span class="en">Lipid Nanoparticles</span><span class="cn">LNP 脂质纳米粒</span></span>
+          <span class="meta">Solution · Carrier</span>
+          <svg class="plus"><use href="#i-plus"/></svg>
+        </button>
+        <div class="topic-body">
+          <div class="topic-inner">
+            <p class="t-lead">The answer to all three: nanoscale lipid carriers that encapsulate and protect mRNA, and deliver it inside the cell.</p>
+            <ul class="t-list">
+              <li><b>Against clearance</b> — LNP size is adjustable, large enough to avoid rapid clearance, and the surface can be modified to escape mucociliary clearance, prolonging retention.</li>
+              <li><b>Against degradation</b> — the lipid shell wraps the nucleic acid and shields it from nucleases.</li>
+              <li><b>Against repulsion</b> — cationic lipids neutralise the negative charge of nucleic acids and attract the particle toward the negatively charged cell membrane.</li>
+            </ul>
+            <div class="t-quote">
+              “A positively charged LNP favours localisation of mRNA at the negatively charged cell membrane.”
+              <cite>PMC5439223 — LNP for mRNA delivery, Fig. 1</cite>
+            </div>
+            <div class="src"><b>Source</b> Nebulisation deck · PMC5439223</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="topic reveal">
+        <button class="topic-head">
+          <span class="idx">05</span>
+          <span class="tt"><span class="en">The Respirable Fraction</span><span class="cn">可吸入粒径窗口</span></span>
+          <span class="meta">Physics · Deposition</span>
+          <svg class="plus"><use href="#i-plus"/></svg>
+        </button>
+        <div class="topic-body">
+          <div class="topic-inner">
+            <p class="t-lead">The respirable fraction is the proportion of aerosol particles that can actually reach the alveoli. Only a narrow window qualifies.</p>
+            <ul class="t-list">
+              <li><b>&gt; 5 µm</b> — trapped in the mouth and throat.</li>
+              <li><b>&lt; 1 µm</b> — too small, simply exhaled out again.</li>
+              <li><b>1–5 µm</b> — the only window that deposits in the alveoli and works.</li>
+            </ul>
+            <div class="t-key">
+              <span class="lab">Why it matters</span>
+              <p>Device, formulation and patient technique all decide how much of the label dose actually lands. A 5 µm cut-off explains why micronisation, carrier design and inspiratory flow are the same conversation.</p>
+            </div>
+            <div class="src"><b>Source</b> Four questions deck</div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ========== 药物详情 ========== -->
+<section class="view" id="view-drug">
+  <div class="wrap" id="drugWrap"></div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="big">Built slowly,<br>one card at a time.</div>
+      </div>
+      <div>
+        <h5>Sections</h5>
+        <a href="#/">Home</a>
+        <a href="#/drugs">Drug Cards</a>
+        <a href="#/topics">Field Notes</a>
+      </div>
+      <div>
+        <h5>Sources</h5>
+        <a href="#/topics">pMDI &amp; DPI</a>
+        <a href="#/topics">Nebulisation</a>
+        <a href="#/topics">Four Questions</a>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <span>Medicine Box — Vol. 01</span>
+      <span>2026 · Updated December</span>
+    </div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-x" id="lbClose" aria-label="Close">✕</button>
+  <img id="lbImg" src="" alt="Molecular structure">
+</div>
+
+<button class="totop" id="toTop" aria-label="Back to top"><svg><use href="#i-arrow"/></svg></button>
+
+<script>
+/* ---------- 路由 ---------- */
+var views = document.querySelectorAll('.view');
+var navLinks = document.querySelectorAll('.nav-links a');
+var nav = document.getElementById('nav');
+var current = 'home';
+
+function route(){
+  var raw = location.hash.replace('#/','') || 'home';
+  var h = raw.indexOf('drug/') === 0 ? 'drug' : raw;
+  if (['home','drugs','topics','drug'].indexOf(h) === -1) h = 'home';
+  current = h;
+  views.forEach(function(v){ v.classList.toggle('active', v.id === 'view-' + h); });
+  var activeLink = h === 'drug' ? 'drugs' : h;
+  navLinks.forEach(function(a){
+    a.classList.toggle('on', a.getAttribute('href') === ('#/' + (activeLink === 'home' ? '' : activeLink)));
+  });
+  if (h === 'drug') renderDrug(parseInt(raw.split('/')[1], 10));
+  else document.title = 'Medicine Box — Pharmacy Notes';
+  window.scrollTo(0,0);
+  observeReveals();
+  document.querySelectorAll('.topic.open .topic-body').forEach(function(b){
+    b.style.maxHeight = 'none';
+    var bh = b.scrollHeight;
+    b.style.maxHeight = (bh + 40) + 'px';
+  });
+  if (rail) rail.classList.toggle('show', h === 'topics');
+  updateNav();
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- 滚动 ---------- */
+var progress = document.getElementById('progress');
+var heroInner = document.querySelector('.hero-inner');
+var toTop = document.getElementById('toTop');
+var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function updateNav(){
+  var y = window.scrollY;
+  var max = document.body.scrollHeight - window.innerHeight;
+  progress.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+  var isHome = current === 'home';
+  if (isHome && y < window.innerHeight * 0.75) {
+    nav.classList.add('on-dark'); nav.classList.remove('solid');
+  } else {
+    nav.classList.remove('on-dark'); nav.classList.add('solid');
+  }
+  if (toTop) toTop.classList.toggle('show', y > 540);
+
+  if (heroInner && !reduceMotion) {
+    var lim = window.innerHeight;
+    if (isHome && y < lim) {
+      heroInner.style.transform = 'translate3d(0,' + (y * 0.14) + 'px,0)';
+      heroInner.style.opacity = Math.max(0, 1 - y / (lim * 0.78));
+    } else {
+      heroInner.style.transform = '';
+      heroInner.style.opacity = '';
+    }
+  }
+}
+window.addEventListener('scroll', updateNav, {passive:true});
+
+if (toTop) {
+  toTop.addEventListener('click', function(){
+    window.scrollTo({top:0, behavior: reduceMotion ? 'auto' : 'smooth'});
+  });
+}
+
+/* ---------- 进场动画 ---------- */
+var io = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  });
+}, {threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+
+function observeReveals(){
+  document.querySelectorAll('.view.active .reveal:not(.in)').forEach(function(el){ io.observe(el); });
+}
+
+/* ---------- 数字滚动 ---------- */
+var counted = false;
+function runCounters(){
+  var nums = document.querySelectorAll('.view.active [data-count]');
+  nums.forEach(function(el){
+    var target = parseInt(el.dataset.count, 10), start = 0, dur = 1200, t0 = null;
+    function step(ts){
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(start + (target - start) * eased);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+var statObserver = new IntersectionObserver(function(es){
+  es.forEach(function(e){ if (e.isIntersecting && !counted) { counted = true; runCounters(); } });
+}, {threshold:.4});
+
+/* ---------- 首页交互 ---------- */
+var hero = document.getElementById('hero');
+var spot = document.getElementById('spot');
+var card = document.getElementById('heroCard');
+
+if (hero) {
+  hero.addEventListener('mousemove', function(e){
+    var r = hero.getBoundingClientRect();
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    spot.style.opacity = '1';
+    spot.style.left = x + 'px';
+    spot.style.top = y + 'px';
+    if (card && window.innerWidth > 960) {
+      var rx = ((y / r.height) - .5) * -10;
+      var ry = ((x / r.width) - .5) * 12;
+      card.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+    }
+  });
+  hero.addEventListener('mouseleave', function(){
+    spot.style.opacity = '0';
+    if (card) card.style.transform = 'rotateX(0) rotateY(0)';
+  });
+}
+
+/* ---------- 首屏卡片入口 ---------- */
+var heroCard = document.getElementById('heroCard');
+if (heroCard) {
+  heroCard.addEventListener('click', function(){ location.hash = heroCard.dataset.href; });
+  heroCard.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.hash = heroCard.dataset.href; }
+  });
+}
+
+/* ---------- 滚动提示 ---------- */
+var hint = document.querySelector('.scroll-hint');
+if (hint) {
+  hint.addEventListener('click', function(){
+    var target = document.querySelector('.stats');
+    if (target) target.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
+  });
+}
+
+/* ---------- 入口卡轻微倾斜 ---------- */
+if (!reduceMotion) {
+  document.querySelectorAll('.entry').forEach(function(el){
+    el.addEventListener('mousemove', function(ev){
+      var r = el.getBoundingClientRect();
+      var x = (ev.clientX - r.left) / r.width - .5;
+      var y = (ev.clientY - r.top) / r.height - .5;
+      el.style.transform = 'perspective(1000px) rotateX(' + (-y * 2.4).toFixed(2) + 'deg) rotateY(' + (x * 2.4).toFixed(2) + 'deg) translateY(-4px)';
+    });
+    el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
+  });
+}
+
+/* ---------- 卡片光斑跟随 ---------- */
+document.querySelectorAll('.dcard').forEach(function(c){
+  c.addEventListener('mousemove', function(ev){
+    var faces = c.querySelectorAll('.dface');
+    var r = c.getBoundingClientRect();
+    var mx = (ev.clientX - r.left) + 'px';
+    var my = (ev.clientY - r.top) + 'px';
+    faces.forEach(function(f){ f.style.setProperty('--mx', mx); f.style.setProperty('--my', my); });
+  });
+});
+/* ---------- 翻卡 ---------- */
+document.querySelectorAll('.dcard').forEach(function(c){
+  c.setAttribute('tabindex','0');
+  c.setAttribute('role','button');
+  function flip(){ c.classList.toggle('flipped'); }
+  c.addEventListener('click', flip);
+  c.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+  });
+});
+
+/* ---------- 筛选 ---------- */
+document.querySelectorAll('.chip').forEach(function(chip){
+  chip.addEventListener('click', function(){
+    document.querySelectorAll('.chip').forEach(function(x){ x.classList.remove('on'); });
+    chip.classList.add('on');
+    var f = chip.dataset.filter, k = 0;
+    document.querySelectorAll('.dcard').forEach(function(c){
+      var show = (f === 'all' || c.dataset.cat === f);
+      if (!show) c.classList.remove('flipped');
+      c.style.display = show ? '' : 'none';
+      if (show) { c.classList.remove('in'); c.style.transitionDelay = (k * 55) + 'ms'; k++; }
+    });
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        document.querySelectorAll('.dcard').forEach(function(c){
+          if (c.style.display !== 'none') c.classList.add('in');
+        });
+      });
+    });
+    setTimeout(function(){
+      document.querySelectorAll('.dcard').forEach(function(c){ c.style.transitionDelay = ''; });
+    }, 1000);
+  });
+});
+
+/* ---------- 全部翻面 ---------- */
+var flipAllBtn = document.getElementById('flipAll');
+var allFlipped = false;
+if (flipAllBtn) {
+  flipAllBtn.addEventListener('click', function(){
+    allFlipped = !allFlipped;
+    var n = 0;
+    document.querySelectorAll('.dcard').forEach(function(c){
+      if (c.style.display === 'none') return;
+      var i = n++;
+      setTimeout(function(){ c.classList.toggle('flipped', allFlipped); }, i * 45);
+    });
+    flipAllBtn.querySelector('span').textContent = allFlipped ? 'Reset' : 'Flip all';
+  });
+}
+
+/* ---------- 全部展开 ---------- */
+var expandAllBtn = document.getElementById('expandAll');
+var allOpen = false;
+if (expandAllBtn) {
+  expandAllBtn.addEventListener('click', function(){
+    allOpen = !allOpen;
+    document.querySelectorAll('.topic').forEach(function(t){
+      var head = t.querySelector('.topic-head');
+      var body = t.querySelector('.topic-body');
+      t.classList.toggle('open', allOpen);
+      head.setAttribute('aria-expanded', allOpen ? 'true' : 'false');
+      body.style.maxHeight = allOpen ? (body.scrollHeight + 40) + 'px' : '0px';
+    });
+    expandAllBtn.textContent = allOpen ? 'Collapse all' : 'Expand all';
+  });
+}
+
+/* ---------- 领域展开 ---------- */
+document.querySelectorAll('.topic').forEach(function(t){
+  var head = t.querySelector('.topic-head');
+  var body = t.querySelector('.topic-body');
+  head.setAttribute('aria-expanded','false');
+  head.addEventListener('click', function(){
+    var open = t.classList.toggle('open');
+    head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    body.style.maxHeight = open ? (body.scrollHeight + 40) + 'px' : '0px';
+  });
+});
+
+/* ---------- 术语索引 ---------- */
+var termTable = document.getElementById('termTable');
+if (termTable) {
+  termTable.querySelectorAll('tbody tr').forEach(function(tr, i){ tr.style.setProperty('--i', i); });
+  var tio = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting) { termTable.classList.add('in'); tio.disconnect(); } });
+  }, {threshold:0.1});
+  tio.observe(termTable);
+
+  var alphaBtns = document.querySelectorAll('.al');
+  var termCount = document.getElementById('termCount');
+  alphaBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      alphaBtns.forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      var l = b.dataset.l, n = 0;
+      termTable.querySelectorAll('tbody tr').forEach(function(tr){
+        var ok = (l === 'all' || tr.dataset.l === l);
+        tr.classList.toggle('dim', !ok);
+        if (ok) n++;
+      });
+      if (termCount) termCount.textContent = n;
+    });
+  });
+}
+
+/* ---------- 结构式放大 ---------- */
+var lb = document.getElementById('lightbox');
+var lbImg = document.getElementById('lbImg');
+if (lb) {
+  document.querySelectorAll('.dcard .struct img').forEach(function(img){
+    img.addEventListener('click', function(e){
+      e.stopPropagation();
+      lbImg.src = img.src; lbImg.alt = img.alt || 'Molecular structure';
+      lb.classList.add('on');
+    });
+  });
+  lb.addEventListener('click', function(e){ if (e.target === lb) lb.classList.remove('on'); });
+  var lbClose = document.getElementById('lbClose');
+  if (lbClose) lbClose.addEventListener('click', function(){ lb.classList.remove('on'); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') lb.classList.remove('on'); });
+}
+
+/* ---------- 领域侧边索引 ---------- */
+var rail = document.getElementById('rail');
+var topicEls = document.querySelectorAll('.topic');
+
+if (rail && topicEls.length) {
+  var railBtns = rail.querySelectorAll('button');
+  railBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = topicEls[+b.dataset.i];
+      if (!t) return;
+      if (!t.classList.contains('open')) t.querySelector('.topic-head').click();
+      t.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'center'});
+    });
+  });
+  var rio = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      var i = Array.prototype.indexOf.call(topicEls, e.target);
+      railBtns.forEach(function(b, j){ b.classList.toggle('on', j === i); });
+    });
+  }, {rootMargin:'-45% 0px -45% 0px'});
+  topicEls.forEach(function(t){ rio.observe(t); });
+}
+
+/* 默认展开第一条 */
+if (topicEls.length) {
+  topicEls[0].classList.add('open');
+  topicEls[0].querySelector('.topic-head').setAttribute('aria-expanded','true');
+}
+
+/* ---------- 药物数据与详情页 ---------- */
+var drugs = [];
+
+document.querySelectorAll('.dcard').forEach(function(c, i){
+  var front = c.querySelector('.dface');
+  var back = c.querySelector('.dback');
+  var imgEl = front.querySelector('.struct img');
+  var svgEl = front.querySelector('.struct svg');
+  var fields = [];
+  back.querySelectorAll('.fld').forEach(function(f){
+    fields.push({
+      k: f.querySelector('.k').textContent.trim(),
+      p: f.querySelector('p').innerHTML,
+      note: f.classList.contains('note')
+    });
+  });
+  drugs.push({
+    name: front.querySelector('.d-bottom h3').textContent.trim(),
+    cn: front.querySelector('.d-bottom .cn').textContent.trim(),
+    tag: front.querySelector('.tag').textContent.trim(),
+    form: front.querySelector('.hc-form') ? front.querySelector('.hc-form').textContent.trim() : '',
+    img: imgEl ? imgEl.getAttribute('src') : '',
+    svg: svgEl ? svgEl.outerHTML : '',
+    sub: back.querySelector('.sub-en').textContent.trim(),
+    foot: back.querySelector('.foot') ? back.querySelector('.foot').textContent.trim() : '',
+    fields: fields
+  });
+  c.dataset.i = i;
+
+  var open = document.createElement('a');
+  open.className = 'card-open';
+  open.href = '#/drug/' + i;
+  open.innerHTML = 'Entry <svg><use href="#i-out"/></svg>';
+  open.addEventListener('click', function(e){ e.stopPropagation(); });
+  c.appendChild(open);
+});
+
+var FIELD_CN = {Target:'靶点', Mechanism:'机制', Note:'笔记', Cost:'代价'};
+
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+function renderDrug(i){
+  var d = drugs[i];
+  var wrap = document.getElementById('drugWrap');
+  if (!d || !wrap) return;
+
+  var total = drugs.length;
+  var prev = (i - 1 + total) % total;
+  var next = (i + 1) % total;
+
+  var secHtml = '';
+  d.fields.forEach(function(f, k){
+    secHtml +=
+      '<div class="dsec' + (f.note ? ' is-note' : '') + '">' +
+        '<div class="n">' + pad2(k + 1) + ' / ' + f.k + '</div>' +
+        '<div><h3>' + f.k + '<span>' + (FIELD_CN[f.k] || '') + '</span></h3><p>' + f.p + '</p></div>' +
+      '</div>';
+  });
+
+  var fig = d.img
+    ? '<img src="' + d.img + '" alt="' + d.name + ' structure">'
+    : d.svg;
+
+  wrap.innerHTML =
+    '<div class="drug-page">' +
+      '<a class="backdeck" href="#/drugs"><svg><use href="#i-arrow"/></svg>Back to the deck</a>' +
+      '<div class="dh">' +
+        '<div>' +
+          '<span class="k">No. ' + pad2(i + 1) + ' · ' + d.tag + '</span>' +
+          '<h1>' + d.name + '</h1>' +
+          '<div class="cn">' + d.cn + '</div>' +
+          '<div class="en-sub">' + d.sub + '</div>' +
+          '<div class="dh-meta">' +
+            (d.form ? '<span>' + d.form + '</span>' : '') +
+            (d.foot ? '<span><b>' + d.foot + '</b></span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="dh-fig">' + fig + '</div>' +
+      '</div>' +
+      secHtml +
+      '<div class="pager">' +
+        '<a href="#/drug/' + prev + '"><span class="lab">← Previous</span><span class="nm">' + drugs[prev].name + '</span></a>' +
+        '<span class="khint">use ← → to browse</span>' +
+        '<a class="next" href="#/drug/' + next + '"><span class="lab">Next →</span><span class="nm">' + drugs[next].name + '</span></a>' +
+      '</div>' +
+    '</div>';
+
+  var bigImg = wrap.querySelector('.dh-fig img');
+  if (bigImg && lb) {
+    bigImg.addEventListener('click', function(){
+      lbImg.src = bigImg.src; lbImg.alt = bigImg.alt;
+      lb.classList.add('on');
+    });
+  }
+
+  document.title = d.name + ' — Medicine Box';
+}
+
+/* 详情页左右键切换 */
+document.addEventListener('keydown', function(e){
+  if (current !== 'drug') return;
+  if (lb && lb.classList.contains('on')) return;
+  var i = parseInt(location.hash.split('/')[2], 10);
+  if (isNaN(i) || !drugs.length) return;
+  if (e.key === 'ArrowRight') location.hash = '#/drug/' + ((i + 1) % drugs.length);
+  if (e.key === 'ArrowLeft') location.hash = '#/drug/' + ((i - 1 + drugs.length) % drugs.length);
+});
+
+/* 首屏 */
+route();
+var so = document.querySelector('.stats');
+if (so) statObserver.observe(so);
+</script>
+</body>
+</html>
